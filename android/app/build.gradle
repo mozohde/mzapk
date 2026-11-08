@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.keto78.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.keto78.app"
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    // مفتاح توقيع ثابت: مهم عشان تقدر تحدّث التطبيق فوق النسخة القديمة من غير ما تفقد بياناتك
+    signingConfigs {
+        release {
+            storeFile file("../keto78.keystore")
+            storeType "pkcs12"
+            storePassword "keto78pass"
+            keyAlias "keto78"
+            keyPassword "keto78pass"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // WebViewAssetLoader: بيحمّل ملفات التطبيق من داخل الـ APK عبر https آمن (أفضل من file://)
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
