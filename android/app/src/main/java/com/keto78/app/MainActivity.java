@@ -2,12 +2,9 @@ package com.keto78.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
-import android.provider.MediaStore;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -20,6 +17,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -31,9 +29,11 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/assets/www/index.html";
     private static final int FILE_CHOOSER_REQUEST = 4711;
+    private static final int SAVE_BACKUP_REQUEST = 4712;
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
+    private String pendingBackup;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -178,30 +178,46 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (requestCode == SAVE_BACKUP_REQUEST) {
+            String content = pendingBackup;
+            pendingBackup = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && content != null) {
+                try (OutputStream os = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                    if (os == null) throw new IllegalStateException("no stream");
+                    os.write(content.getBytes(StandardCharsets.UTF_8));
+                    Toast.makeText(this, "تم حفظ النسخة الاحتياطية", Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "تعذر حفظ النسخة الاحتياطية", Toast.LENGTH_LONG).show();
+                }
+            }
+            return;
+        }
         super.onActivityResult(requestCode, resultCode, data);
     }
 
-    /** جسر بسيط بين الواجهة والنظام لحفظ ملف النسخة الاحتياطية في مجلد التنزيلات */
+    /** جسر بسيط بين الواجهة والنظام لحفظ ملف النسخة الاحتياطية (بيفتح نافذة اختيار مكان الحفظ) */
     private class NativeBridge {
         @JavascriptInterface
-        public String saveBackup(String fileName, String content) {
-            try {
-                // اسم الملف لازم يكون بسيط (بدون مسارات)
-                String safeName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
-                values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
-                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                if (uri == null) return "تعذر إنشاء الملف";
-                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                    if (os == null) return "تعذر كتابة الملف";
-                    os.write(content.getBytes(StandardCharsets.UTF_8));
+        public String saveBackup(final String fileName, final String content) {
+            // اسم الملف لازم يكون بسيط (بدون مسارات)
+            final String safeName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+            pendingBackup = content;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("application/json");
+                        intent.putExtra(Intent.EXTRA_TITLE, safeName);
+                        startActivityForResult(intent, SAVE_BACKUP_REQUEST);
+                    } catch (Exception e) {
+                        pendingBackup = null;
+                        Toast.makeText(MainActivity.this, "تعذر فتح نافذة الحفظ", Toast.LENGTH_LONG).show();
+                    }
                 }
-                return "تم حفظ النسخة الاحتياطية في مجلد التنزيلات (Downloads): " + safeName;
-            } catch (Exception e) {
-                return "تعذر حفظ النسخة الاحتياطية: " + e.getMessage();
-            }
+            });
+            return "اختار مكان حفظ النسخة الاحتياطية (مثلاً مجلد Download) واضغط حفظ";
         }
     }
 }

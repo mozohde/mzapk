@@ -23,7 +23,7 @@ await build({
   bundle: true,
   minify: true,
   format: "iife",
-  target: ["chrome90"],
+  target: ["chrome70"],
   jsx: "automatic",
   outfile: path.join(out, "app.js"),
   nodePaths: [nodeModules],
