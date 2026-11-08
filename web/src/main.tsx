@@ -1,14 +1,14 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { installLocalApi } from "@/lib/local-api";
-import HomePage from "./page";
+import Shell from "./components/Shell";
 
 // لازم يتركب قبل أي طلب بيانات عشان fetch("/api/tracker") يتحول للتخزين المحلي
 installLocalApi();
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <HomePage />
+    <Shell />
   </React.StrictMode>
 );
 

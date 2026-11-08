@@ -391,7 +391,7 @@ export function exportBackupJson(): string {
   const store = load();
   ensureSeedData(store);
   return JSON.stringify(
-    { app: "keto78", version: 1, exportedAt: new Date().toISOString(), data: store },
+    { app: "keto78", version: 1, exportedAt: new Date().toISOString(), data: store, diary: window.localStorage.getItem("keto78.diary.v1") },
     null,
     2
   );
@@ -415,6 +415,7 @@ export function importBackupJson(text: string): { ok: boolean; message: string }
     }
     memory = { ...emptyStore(), ...data, seeded: true };
     save();
+    if (parsed.diary) window.localStorage.setItem("keto78.diary.v1", parsed.diary);
     return { ok: true, message: "تم استرجاع النسخة الاحتياطية بنجاح" };
   } catch {
     return { ok: false, message: "تعذر قراءة الملف" };
